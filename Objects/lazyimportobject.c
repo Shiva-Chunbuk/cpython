@@ -474,6 +474,10 @@ lazy_import_resolve_impl(PyThreadState *tstate, PyObject *lazy_import,
                 Py_DECREF(cached);
                 Py_DECREF(prefix);
             }
+            if (PyErr_Occurred()) {
+                Py_DECREF(name);
+                goto done;
+            }
             PyObject *loaded = lazy_import_get_loaded_attr(
                 tstate, name, &_Py_ID(__name__));
             if (regular && (!complete || loaded == NULL) && !PyErr_Occurred()) {

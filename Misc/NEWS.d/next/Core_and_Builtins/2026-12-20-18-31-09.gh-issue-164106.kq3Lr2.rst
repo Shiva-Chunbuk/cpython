@@ -1,0 +1,2 @@
+Preserve exceptions such as :exc:`KeyboardInterrupt` raised while looking up
+parent packages during a lazy import.

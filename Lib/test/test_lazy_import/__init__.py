@@ -862,6 +862,38 @@ class SysLazyImportsAPITests(LazyImportTestCase):
 class ErrorHandlingTests(LazyImportTestCase):
     """Tests for error handling during lazy import reification."""
 
+    def test_interrupted_parent_lookup(self):
+        code = textwrap.dedent("""
+            import sys
+            import types
+
+            class ParentSpec:
+                @property
+                def _initializing(self):
+                    parent.__spec__ = None  # Interrupt only the first lookup.
+                    raise KeyboardInterrupt
+
+            class ChildSpec:
+                @property
+                def _initializing(self):
+                    raise RuntimeError
+
+            parent = sys.modules["pkg"] = types.ModuleType("pkg")
+            parent.__path__ = []
+            parent.__spec__ = ParentSpec()
+            child = sys.modules["pkg.child"] = types.ModuleType("pkg.child")
+            child.__spec__ = ChildSpec()
+
+            lazy import pkg.child
+            try:
+                _ = pkg
+            except KeyboardInterrupt:
+                pass
+            else:
+                raise AssertionError("KeyboardInterrupt was swallowed")
+        """)
+        assert_python_ok("-c", code)
+
     def test_missing_lazy_submodule_raises_module_not_found_error(self):
         """Accessing a nonexistent lazy submodule via parent attr raises ModuleNotFoundError."""
         code = textwrap.dedent("""
